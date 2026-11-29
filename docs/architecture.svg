@@ -1,0 +1,305 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="flow flow-wide" width="1800" height="1240" viewBox="0 0 1800 1240" role="img" aria-labelledby="title desc">
+  <title id="title">ShopLedger architecture and order placement data flow</title>
+  <desc id="desc">Connected architecture and animated order-placement data-flow diagram of ShopLedger. Top: Browser UI, server.js, config.js, four Express routers, ten lib modules, and data/db.json. Bottom: animated seven-step POST /api/orders execution sequence including stock check, coupon and GST totals, optional Khata credit charge, stock reservation, order creation, audit logging, and persistence.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#87867f"/></marker>
+    <marker id="arrow-order" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#d97757"/></marker>
+    <marker id="arrow-order-sm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#d97757"/></marker>
+    <style>
+      .flow{display:block;width:100%;height:auto;background:#faf9f5}
+      .flow text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;fill:#141413;pointer-events:none}
+      .flow .sub{font-size:10px;fill:#87867f}
+      .flow .lbl{font-size:10.5px;fill:#87867f}
+      .flow .lbl-accent{fill:#d97757}
+      .flow .node{cursor:default}
+      .flow .node rect,.flow .node path{fill:#fff;stroke:#d1cfc5;stroke-width:1.5}
+      .flow .node text{pointer-events:none}
+      .flow .node.db rect{fill:#141413;stroke:#141413}
+      .flow .node.db text{fill:#e3dacc}
+      .flow .edge{stroke:#87867f;stroke-width:1.5;fill:none;marker-end:url(#arrow)}
+      .flow .edge.order{stroke:#d97757;stroke-width:2.5;marker-end:url(#arrow-order)}
+      .flow .edge.order-sm{stroke:#d97757;stroke-width:1.75;fill:none;marker-end:url(#arrow-order-sm)}
+      .flow .edge.bus{marker-end:none}
+      .flow .divider{stroke:#d1cfc5;stroke-width:1}
+      .flow .step{fill:#d97757}
+      .flow .steptext{fill:#fff;font-weight:700;font-size:10px}
+      .flow .mini rect{fill:#f5e6df;stroke:#d97757;stroke-width:1}
+      .flow .mini text{font-size:9.5px;font-weight:600;fill:#3d3d3a;text-anchor:middle}
+      .flow text.heading{font-size:16px;font-weight:700}
+      .flow text.label{font-size:12px;font-weight:600}
+      .flow text.title{font-size:28px;font-weight:700}
+      .flow text.subtitle{font-size:14px;fill:#87867f}
+      .flow .caption{font-size:11px;fill:#3d3d3a}
+
+      /* Animated order placement section */
+      .flow .edge.flow-anim{stroke:#d97757;stroke-width:2.25;fill:none;stroke-dasharray:8 6;marker-end:url(#arrow-order-sm);animation:dash-flow 1.2s linear infinite}
+      .flow .edge.branch-anim{stroke:#d97757;stroke-width:1.5;fill:none;stroke-dasharray:5 5;marker-end:url(#arrow-order-sm);animation:dash-flow 1.6s linear infinite}
+      .flow .stage rect{fill:#fff;stroke:#d1cfc5;stroke-width:1.5}
+      .flow .stage.khata rect{fill:#fdf6f2;stroke:#d97757;stroke-width:1.25}
+      .flow .stage.db rect{fill:#141413;stroke:#141413}
+      .flow .stage.db text{fill:#e3dacc}
+      .flow .stage.db .sub{fill:#b8b3a8}
+      .flow .err{font-size:9.5px;fill:#a8482a}
+      .flow .s1 rect{animation:step-pulse 7s ease-in-out infinite 0s}
+      .flow .s2 rect{animation:step-pulse 7s ease-in-out infinite 1s}
+      .flow .s3 rect{animation:step-pulse 7s ease-in-out infinite 2s}
+      .flow .s4 rect{animation:step-pulse 7s ease-in-out infinite 3s}
+      .flow .s5 rect{animation:step-pulse 7s ease-in-out infinite 4s}
+      .flow .s6 rect{animation:step-pulse 7s ease-in-out infinite 5s}
+      .flow .s7 rect{animation:step-pulse-db 7s ease-in-out infinite 6s}
+
+      @keyframes dash-flow {
+        to { stroke-dashoffset: -28; }
+      }
+      @keyframes step-pulse {
+        0%, 100% { stroke:#d1cfc5; stroke-width:1.5; }
+        8%, 18% { stroke:#d97757; stroke-width:2.5; }
+        24% { stroke:#d1cfc5; stroke-width:1.5; }
+      }
+      @keyframes step-pulse-db {
+        0%, 100% { stroke:#141413; stroke-width:1.5; }
+        8%, 18% { stroke:#d97757; stroke-width:3; }
+        24% { stroke:#141413; stroke-width:1.5; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .flow .edge.flow-anim,
+        .flow .edge.branch-anim,
+        .flow .stage rect { animation: none !important; }
+      }
+    </style>
+  </defs>
+  <rect width="1800" height="1240" fill="#faf9f5"/>
+  <text x="52" y="62" class="title">ShopLedger</text>
+  <text x="52" y="88" class="subtitle">POS · Khata credit ledger · GST invoicing</text>
+  <text x="1748" y="62" text-anchor="end" class="lbl">APPLICATION DATA FLOW</text>
+  <line x1="52" y1="112" x2="1748" y2="112" class="divider"/>
+
+  <!-- Stage labels -->
+  <text x="52" y="153" class="lbl">BROWSER</text>
+  <text x="340" y="153" class="lbl">EXPRESS</text>
+  <text x="644" y="153" class="lbl">ROUTES/ · /api</text>
+  <text x="970" y="153" class="lbl">LIB/</text>
+  <text x="1550" y="153" class="lbl">PERSISTENCE</text>
+
+  <!-- Browser node -->
+  <g class="node term">
+    <rect x="52" y="344" width="220" height="168" rx="10"/>
+    <text x="72" y="379" class="heading">Browser UI</text>
+    <text x="72" y="411" class="sub">public/index.html</text>
+    <text x="72" y="433" class="sub">public/js/app.js</text>
+    <text x="72" y="455" class="sub">public/css/style.css</text>
+    <text x="72" y="489" class="lbl">cart → POST /api/orders</text>
+  </g>
+
+  <!-- Server node -->
+  <g class="node">
+    <rect x="340" y="344" width="220" height="168" rx="8"/>
+    <text x="362" y="379" class="heading">server.js</text>
+    <text x="362" y="411" class="sub">Express app</text>
+    <text x="362" y="433" class="sub">JSON body parser</text>
+    <text x="362" y="455" class="sub">serves public/</text>
+    <text x="362" y="489" class="lbl">mounts routers at /api</text>
+  </g>
+  <path class="edge order" d="M272 428H336"/>
+  <text x="282" y="414" class="lbl lbl-accent">request</text>
+
+  <!-- Route inventory node -->
+  <g class="node">
+    <rect x="644" y="208" width="276" height="432" rx="8"/>
+    <text x="668" y="244" class="heading">API routers</text>
+    <text x="668" y="267" class="sub">Express endpoints</text>
+    <line x1="668" y1="286" x2="896" y2="286" class="divider"/>
+    <circle cx="679" cy="321" r="11" class="step"/><text x="679" y="325" text-anchor="middle" class="steptext">1</text>
+    <text x="700" y="325" class="label">orders.js</text>
+    <text x="700" y="347" class="sub">POST /orders · cancel · list · get</text>
+    <line x1="668" y1="364" x2="896" y2="364" class="divider"/>
+    <text x="676" y="397" class="label">products.js</text>
+    <text x="676" y="418" class="sub">GET /products · GET /coupons</text>
+    <line x1="668" y1="435" x2="896" y2="435" class="divider"/>
+    <text x="676" y="468" class="label">customers.js</text>
+    <text x="676" y="489" class="sub">GET /customers · POST settle</text>
+    <line x1="668" y1="506" x2="896" y2="506" class="divider"/>
+    <text x="676" y="539" class="label">reports.js</text>
+    <text x="676" y="560" class="sub">dashboard · GST · preview · export</text>
+    <line x1="668" y1="582" x2="896" y2="582" class="divider"/>
+    <text x="668" y="612" class="sub">Invoice: server.js → /orders/:id/invoice</text>
+  </g>
+  <path class="edge bus" d="M560 428H618M618 321V539"/>
+  <path class="edge order" d="M618 321H640"/>
+  <path class="edge" d="M618 397H640"/>
+  <path class="edge" d="M618 468H640"/>
+  <path class="edge" d="M618 539H640"/>
+  <text x="564" y="414" class="lbl">dispatch</text>
+
+  <!-- Library modules, grouped as one data-flow stage -->
+  <g class="node">
+    <rect x="970" y="208" width="520" height="496" rx="8"/>
+    <text x="994" y="244" class="heading">Application modules</text>
+    <text x="994" y="267" class="sub">shared business logic used by routes and server.js</text>
+    <line x1="994" y1="286" x2="1466" y2="286" class="divider"/>
+
+    <!-- Row 1 -->
+    <circle cx="1005" cy="321" r="11" class="step"/><text x="1005" y="325" text-anchor="middle" class="steptext">2</text>
+    <text x="1026" y="325" class="label">inventory.js</text><text x="1026" y="346" class="sub">find · check · reserve · release</text>
+    <circle cx="1257" cy="321" r="11" class="step"/><text x="1257" y="325" text-anchor="middle" class="steptext">3</text>
+    <text x="1278" y="325" class="label">pricing.js</text><text x="1278" y="346" class="sub">subtotal · computeTotals</text>
+
+    <!-- Row 2 -->
+    <text x="994" y="383" class="label">coupons.js</text><text x="994" y="404" class="sub">normalizeCode · validate</text>
+    <text x="1246" y="383" class="label">tax.js</text><text x="1246" y="404" class="sub">HSN GST rates</text>
+
+    <!-- Row 3 -->
+    <circle cx="1005" cy="437" r="11" class="step"/><text x="1005" y="441" text-anchor="middle" class="steptext">4</text>
+    <text x="1026" y="441" class="label">ledger.js</text><text x="1026" y="462" class="sub">Khata billing · settlements</text>
+    <text x="1246" y="441" class="label">orders.js</text><text x="1246" y="462" class="sub">add · get · cancel</text>
+
+    <!-- Row 4 -->
+    <circle cx="1005" cy="495" r="11" class="step"/><text x="1005" y="499" text-anchor="middle" class="steptext">5</text>
+    <text x="1026" y="499" class="label">store.js</text><text x="1026" y="520" class="sub">read · appendAudit · write</text>
+    <text x="1246" y="499" class="label">invoice.js</text><text x="1246" y="520" class="sub">figures · render HTML</text>
+
+    <!-- Row 5 -->
+    <text x="994" y="553" class="label">reports.js</text><text x="994" y="574" class="sub">dashboard · GST summary</text>
+    <text x="1246" y="553" class="label">dates.js</text><text x="1246" y="574" class="sub">ISO parse · range filter</text>
+
+    <!-- Mini order placement summary -->
+    <line x1="994" y1="596" x2="1466" y2="596" class="divider"/>
+    <text x="994" y="622" class="lbl lbl-accent">ORDER PLACEMENT</text>
+    <g class="mini"><rect x="994" y="638" width="76" height="34" rx="5"/><text x="1032" y="659">stock check</text></g>
+    <g class="mini"><rect x="1093" y="638" width="76" height="34" rx="5"/><text x="1131" y="659">price</text></g>
+    <g class="mini"><rect x="1192" y="638" width="76" height="34" rx="5"/><text x="1230" y="659">Khata?</text></g>
+    <g class="mini"><rect x="1291" y="638" width="76" height="34" rx="5"/><text x="1329" y="659">deduct</text></g>
+    <g class="mini"><rect x="1390" y="638" width="76" height="34" rx="5"/><text x="1428" y="659">save</text></g>
+    <path class="edge order-sm" d="M1070 655H1090"/>
+    <path class="edge order-sm" d="M1169 655H1189"/>
+    <path class="edge order-sm" d="M1268 655H1288"/>
+    <path class="edge order-sm" d="M1367 655H1387"/>
+  </g>
+  <path class="edge order" d="M920 321H966"/>
+  <text x="926" y="308" class="lbl lbl-accent">calls</text>
+
+  <!-- Data file node -->
+  <g class="node db">
+    <rect x="1550" y="413" width="198" height="164" rx="8"/>
+    <text x="1572" y="451" class="heading">data/db.json</text>
+    <text x="1572" y="483" class="sub">products · customers</text>
+    <text x="1572" y="505" class="sub">orders · settlements</text>
+    <text x="1572" y="527" class="sub">auditLog · next IDs</text>
+    <text x="1572" y="559" class="sub">read / write via store.js</text>
+  </g>
+  <path class="edge order" d="M1490 495H1546"/>
+  <text x="1500" y="481" class="lbl lbl-accent">write</text>
+
+  <!-- Configuration feeds server.js, routes/reports.js, and lib modules -->
+  <g class="node">
+    <rect x="340" y="700" width="220" height="122" rx="8"/>
+    <text x="362" y="735" class="heading">config.js</text>
+    <text x="362" y="764" class="sub">port · shop · admin key</text>
+    <text x="362" y="784" class="sub">tax slabs · coupons</text>
+    <text x="362" y="804" class="sub">inventory defaults</text>
+  </g>
+  <path class="edge" d="M450 700V516"/>
+  <text x="462" y="612" class="lbl">port</text>
+  <path class="edge" d="M560 761H782V644"/>
+  <text x="646" y="749" class="lbl">admin key</text>
+  <path class="edge" d="M782 761H1230V708"/>
+  <text x="994" y="749" class="lbl">tax slabs · coupons · defaults</text>
+
+  <!-- Section 2: Animated Order Placement Flow -->
+  <line x1="52" y1="862" x2="1748" y2="862" class="divider"/>
+  <text x="52" y="896" class="lbl lbl-accent">ORDER PLACEMENT FLOW</text>
+  <text x="1748" y="896" text-anchor="end" class="lbl">POST /api/orders · animated execution sequence</text>
+
+  <!-- Step 1 -->
+  <g class="stage s1">
+    <rect x="52" y="924" width="190" height="114" rx="8"/>
+    <circle cx="74" cy="948" r="10" class="step"/><text x="74" y="952" text-anchor="middle" class="steptext">1</text>
+    <text x="92" y="952" class="label">Request &amp; Read</text>
+    <text x="68" y="978" class="sub">POST /api/orders</text>
+    <text x="68" y="998" class="sub">store.read() → db</text>
+    <text x="68" y="1020" class="err">400 if empty items</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g class="stage s2">
+    <rect x="284" y="924" width="200" height="114" rx="8"/>
+    <circle cx="306" cy="948" r="10" class="step"/><text x="306" y="952" text-anchor="middle" class="steptext">2</text>
+    <text x="324" y="952" class="label">Stock Check</text>
+    <text x="300" y="978" class="sub">inventory.find()</text>
+    <text x="300" y="998" class="sub">inventory.check()</text>
+    <text x="300" y="1020" class="err">400 unknown · 409 short</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g class="stage s3">
+    <rect x="526" y="924" width="210" height="114" rx="8"/>
+    <circle cx="548" cy="948" r="10" class="step"/><text x="548" y="952" text-anchor="middle" class="steptext">3</text>
+    <text x="566" y="952" class="label">Coupon &amp; Totals</text>
+    <text x="542" y="978" class="sub">coupons.validate()</text>
+    <text x="542" y="998" class="sub">pricing.computeTotals()</text>
+    <text x="542" y="1020" class="err">tax.js slabs · 400 bad code</text>
+  </g>
+
+  <!-- Step 4 -->
+  <g class="stage s4">
+    <rect x="778" y="924" width="206" height="114" rx="8"/>
+    <circle cx="800" cy="948" r="10" class="step"/><text x="800" y="952" text-anchor="middle" class="steptext">4</text>
+    <text x="818" y="952" class="label">Payment Mode</text>
+    <text x="794" y="978" class="sub">ledger.findCustomer()</text>
+    <text x="794" y="998" class="sub">khata vs cash / UPI</text>
+    <text x="794" y="1020" class="lbl lbl-accent">if khata → charge branch</text>
+  </g>
+
+  <!-- Khata branch below Step 4 -->
+  <g class="stage khata">
+    <rect x="778" y="1074" width="240" height="82" rx="8"/>
+    <text x="794" y="1098" class="label">Khata Credit Charge</text>
+    <text x="794" y="1118" class="sub">ledger.chargeOrderToKhata()</text>
+    <text x="794" y="1138" class="err">400 no account · 409 limit</text>
+  </g>
+  <path class="edge branch-anim" d="M881 1038V1070"/>
+  <path class="edge branch-anim" d="M1018 1115H1126V1042"/>
+
+  <!-- Step 5 -->
+  <g class="stage s5">
+    <rect x="1026" y="924" width="200" height="114" rx="8"/>
+    <circle cx="1048" cy="948" r="10" class="step"/><text x="1048" y="952" text-anchor="middle" class="steptext">5</text>
+    <text x="1066" y="952" class="label">Reserve Stock</text>
+    <text x="1042" y="978" class="sub">inventory.reserve()</text>
+    <text x="1042" y="998" class="sub">deducts product qty</text>
+    <text x="1042" y="1020" class="sub">updates db.products</text>
+  </g>
+
+  <!-- Step 6 -->
+  <g class="stage s6">
+    <rect x="1268" y="924" width="214" height="114" rx="8"/>
+    <circle cx="1290" cy="948" r="10" class="step"/><text x="1290" y="952" text-anchor="middle" class="steptext">6</text>
+    <text x="1308" y="952" class="label">Order &amp; Audit</text>
+    <text x="1284" y="978" class="sub">orders.add(db, totals)</text>
+    <text x="1284" y="998" class="sub">store.appendAudit()</text>
+    <text x="1284" y="1020" class="sub">ORDER_CREATED event</text>
+  </g>
+
+  <!-- Step 7 -->
+  <g class="stage db s7">
+    <rect x="1524" y="924" width="224" height="114" rx="8"/>
+    <circle cx="1546" cy="948" r="10" class="step"/><text x="1546" y="952" text-anchor="middle" class="steptext">7</text>
+    <text x="1564" y="952" class="label">Persist &amp; Reply</text>
+    <text x="1540" y="978" class="sub">store.write(db)</text>
+    <text x="1540" y="998" class="sub">writes data/db.json</text>
+    <text x="1540" y="1020" class="lbl lbl-accent">201 Created · order JSON</text>
+  </g>
+
+  <!-- Animated connectors between the 7 steps -->
+  <path class="edge flow-anim" d="M242 981H280"/>
+  <path class="edge flow-anim" d="M484 981H522"/>
+  <path class="edge flow-anim" d="M736 981H774"/>
+  <path class="edge flow-anim" d="M984 981H1022"/>
+  <path class="edge flow-anim" d="M1226 981H1264"/>
+  <path class="edge flow-anim" d="M1482 981H1520"/>
+
+  <!-- Footer -->
+  <line x1="52" y1="1188" x2="1748" y2="1188" class="divider"/>
+  <text x="52" y="1216" class="lbl">Cancel path: POST /api/orders/:id/cancel → orders.cancel() → store.appendAudit('ORDER_CANCELLED') → store.write()</text>
+  <text x="1748" y="1216" text-anchor="end" class="lbl">Product stock: stock · reserved  |  Order line: id · sku · name · hsn · price · qty</text>
+</svg>
